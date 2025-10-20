@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 하루 - 달력형</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f7fafc;
+            margin: 0;
+            padding: 0;
+            touch-action: manipulation;
+        }
+        .container {
+            max-width: 700px;
+            margin: 20px auto;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+            padding: 16px;
+            text-align: center;
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                margin: 40px auto;
+                padding: 32px;
+            }
+        }
+        
+        h1 {
+            color: #4a90e2;
+            margin-bottom: 18px;
+            font-size: 1.5em;
+        }
+        
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+        }
+        
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 24px;
+        }
+        
+        @media (min-width: 768px) {
+            .calendar {
+                gap: 6px;
+            }
+        }
+        
+        .day {
+            background: #eaf6ff;
+            border-radius: 8px;
+            padding: 8px 0;
+            cursor: pointer;
+            min-height: 36px;
+            font-size: 0.9em;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (min-width: 768px) {
+            .day {
+                padding: 12px 0;
+                min-height: 48px;
+                font-size: 1em;
+            }
+        }
+        
+        .day.today {
+            background: #4a90e2;
+            color: #fff;
+            font-weight: bold;
+        }
+        .day.hasDiary {
+            border: 2px solid #4a90e2;
+        }
+        .day:hover, .day:active {
+            background: #b3d8ff;
+        }
+        .weekday {
+            font-weight: bold;
+            color: #4a90e2;
+            background: none;
+            cursor: default;
+            font-size: 0.8em;
+        }
+        
+        @media (min-width: 768px) {
+            .weekday {
+                font-size: 1em;
+            }
+        }
+        
+        #diaryModal, #chatModal, #loginModal, #signupModal {
+            display: none;
+            position: fixed;
+            left: 0; top: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 1000;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+            margin: 20px auto;
+            padding: 20px;
+            position: relative;
+            text-align: left;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        @media (min-width: 768px) {
+            .modal-content {
+                margin: 80px auto;
+                padding: 28px 24px;
+            }
+        }
+        
+        .close-btn {
+            position: absolute;
+            right: 18px;
+            top: 14px;
+            background: none;
+            border: none;
+            font-size: 1.3em;
+            color: #888;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        textarea, input[type="text"], input[type="password"] {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 12px;
+            font-size: 16px;
+            margin-bottom: 12px;
+            resize: none;
+            box-sizing: border-box;
+        }
+        
+        input[type="file"] {
+            margin-bottom: 12px;
+            width: 100%;
+        }
+        
+        button[type="submit"], .btn {
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            margin-right: 8px;
+            touch-action: manipulation;
+        }
+        
+        @media (min-width: 768px) {
+            button[type="submit"], .btn {
+                padding: 10px 24px;
+                font-size: 1em;
+            }
+        }
+        
+        .list {
+            margin-top: 18px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .item {
+            background: #eaf6ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+        
+        @media (min-width: 768px) {
+            .item {
+                font-size: 1em;
+            }
+        }
+        
+        .date {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 6px;
+            display: block;
+        }
+        
+        @media (min-width: 768px) {
+            .date {
+                font-size: 0.9em;
+            }
+        }
+        
+        .photo {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        .anon {
+            font-size: 0.85em;
+            color: #4a90e2;
+            margin-bottom: 6px;
+            display: block;
+        }
+        
+        @media (min-width: 768px) {
+            .anon {
+                font-size: 0.95em;
+            }
+        }
+        
+        .modal-content-auth {
+            background: #fff;
+            border-radius: 12px;
+            max-width: 350px;
+            width: 100%;
+            margin: 60px auto;
+            padding: 20px;
+            position: relative;
+            text-align: left;
+        }
+        
+        @media (min-width: 768px) {
+            .modal-content-auth {
+                margin: 120px auto;
+                padding: 28px 24px;
+            }
+        }
+        
+        .user-bar {
+            text-align: right;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+        
+        @media (min-width: 768px) {
+            .user-bar {
+                font-size: 1em;
+            }
+        }
+        
+        .user-bar span {
+            margin-right: 10px;
+            color: #4a90e2;
+            font-weight: bold;
+        }
+        .follow-list {
+            margin: 18px 0;
+            text-align: left;
+            font-size: 0.9em;
+        }
+        
+        @media (min-width: 768px) {
+            .follow-list {
+                font-size: 1em;
+            }
+        }
+        
+        .follow-list .user {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .follow-list .user span {
+            flex: 1;
+            min-width: 100px;
+        }
+        .follow-list .user button {
+            font-size: 0.8em;
+            padding: 6px 8px;
+            margin-left: 4px;
+            margin-bottom: 4px;
+        }
+        
+        @media (min-width: 768px) {
+            .follow-list .user button {
+                font-size: 0.9em;
+                padding: 4px 12px;
+                margin-left: 8px;
+            }
+        }
+        
+        #chatModal {
+            z-index: 2001;
+            padding: 0;
+        }
+        .chat-modal-content {
+            background: #fff;
+            border-radius: 12px 12px 0 0;
+            max-width: 100%;
+            width: 100%;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-modal-content {
+                max-width: 500px;
+                height: 600px;
+                margin: 50px auto;
+                border-radius: 12px;
+            }
+        }
+        
+        .chat-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #ddd;
+            background: #4a90e2;
+            color: white;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-header {
+                padding: 20px;
+                font-size: 1em;
+            }
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-messages {
+                padding: 20px;
+            }
+        }
+        
+        .chat-message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .chat-message.my-message {
+            justify-content: flex-end;
+        }
+        .chat-message.my-message .message-bubble {
+            background: #4a90e2;
+            color: white;
+            margin-left: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-message.my-message .message-bubble {
+                margin-left: 50px;
+            }
+        }
+        
+        .chat-message.other-message .message-bubble {
+            background: white;
+            color: #333;
+            margin-right: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-message.other-message .message-bubble {
+                margin-right: 50px;
+            }
+        }
+        
+        .message-bubble {
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-break: break-word;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            font-size: 0.9em;
+        }
+        
+        @media (min-width: 768px) {
+            .message-bubble {
+                max-width: 70%;
+                font-size: 1em;
+            }
+        }
+        
+        .message-time {
+            font-size: 0.7em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        @media (min-width: 768px) {
+            .message-time {
+                font-size: 0.8em;
+            }
+        }
+        
+        .chat-input-area {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            background: white;
+            border-radius: 0 0 12px 12px;
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-input-area {
+                padding: 20px;
+                gap: 10px;
+                flex-wrap: nowrap;
+            }
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            min-width: 150px;
+            font-size: 16px;
+        }
+        .chat-send-btn {
+            padding: 10px 16px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-send-btn {
+                padding: 10px 20px;
+                font-size: 1em;
+            }
+        }
+        
+        .emoji-btn, .image-btn {
+            padding: 8px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1em;
+            margin-right: 5px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (min-width: 768px) {
+            .emoji-btn, .image-btn {
+                padding: 10px;
+                font-size: 1.2em;
+                margin-right: 10px;
+                width: auto;
+                height: auto;
+            }
+        }
+        
+        .emoji-panel {
+            position: absolute;
+            bottom: 70px;
+            right: 15px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 10px;
+            display: none;
+            max-width: 250px;
+            z-index: 1000;
+        }
+        
+        @media (min-width: 768px) {
+            .emoji-panel {
+                right: 20px;
+                padding: 15px;
+                max-width: 300px;
+            }
+        }
+        
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+        
+        @media (min-width: 768px) {
+            .emoji-grid {
+                gap: 8px;
+            }
+        }
+        
+        .emoji-item {
+            padding: 6px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.3em;
+            border-radius: 6px;
+            transition: background 0.2s;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (min-width: 768px) {
+            .emoji-item {
+                padding: 8px;
+                font-size: 1.5em;
+                width: auto;
+                height: auto;
+            }
+        }
+        
+        .emoji-item:hover, .emoji-item:active {
+            background: #f0f0f0;
+        }
+        .chat-image {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-image {
+                max-width: 200px;
+                max-height: 200px;
+            }
+        }
+        
+        .reply-preview {
+            background: #e3f2fd;
+            border-left: 3px solid #4a90e2;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.8em;
+            color: #555;
+            position: relative;
+            width: 100%;
+        }
+        
+        @media (min-width: 768px) {
+            .reply-preview {
+                font-size: 0.9em;
+            }
+        }
+        
+        .reply-close {
+            position: absolute;
+            right: 8px;
+            top: 5px;
+            cursor: pointer;
+            color: #999;
+            font-weight: bold;
+        }
+        .reply-indicator {
+            background: #f0f0f0;
+            border-left: 3px solid #4a90e2;
+            padding: 4px 8px;
+            margin-bottom: 5px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.7em;
+            color: #666;
+        }
+        
+        @media (min-width: 768px) {
+            .reply-indicator {
+                font-size: 0.8em;
+            }
+        }
+        
+        .message-bubble.reply-message {
+            position: relative;
+        }
+        #imageModal {
+            display: none;
+            position: fixed;
+            left: 0; top: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .image-modal-content {
+            max-width: 90%;
+            max-height: 90%;
+        }
+        .image-modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            padding: 10px;
+        }
+        
+        @media (min-width: 768px) {
+            .image-modal-close {
+                font-size: 40px;
+            }
+        }
+        
+        .read-status {
+            font-size: 0.6em;
+            color: #999;
+            margin-top: 2px;
+            text-align: right;
+        }
+        
+        @media (min-width: 768px) {
+            .read-status {
+                font-size: 0.7em;
+            }
+        }
+        
+        .read-status.read {
+            color: #4a90e2;
+        }
+        .unread-count {
+            background: #ff4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 0.7em;
+            margin-left: 5px;
+            min-width: 14px;
+            text-align: center;
+        }
+        
+        @media (min-width: 768px) {
+            .unread-count {
+                font-size: 0.8em;
+                min-width: 16px;
+            }
+        }
+        
+        /* 모바일에서 버튼 간격 조정 */
+        .month-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .month-nav .btn {
+            padding: 8px 12px;
+            font-size: 0.9em;
+        }
+        
+        @media (min-width: 768px) {
+            .month-nav .btn {
+                padding: 10px 24px;
+                font-size: 1em;
+            }
+        }
+        
+        #monthTitle {
+            font-weight: bold;
+            color: #4a90e2;
+            font-size: 1.1em;
+            margin: 0 8px;
+        }
+        
+        @media (min-width: 768px) {
+            #monthTitle {
+                font-size: 1.2em;
+                margin: 0 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="user-bar" id="userBar">
+            <button class="btn" onclick="showLogin()">로그인</button>
+            <button class="btn" onclick="showSignup()">회원가입</button>
+        </div>
+        <div class="month-nav">
+            <button class="btn" onclick="prevMonth()">이전 달</button>
+            <span id="monthTitle"></span>
+            <button class="btn" onclick="nextMonth()">다음 달</button>
+        </div>
+        <h1>오늘의 하루</h1>
+        <div id="calendar" class="calendar"></div>
+        <div class="follow-list" id="followList"></div>
+        <div id="followDiaryModal" style="display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,0.3); z-index:2000;">
+            <div style="background:#fff; border-radius:12px; max-width:400px; margin:80px auto; padding:28px 24px; position:relative; text-align:left;">
+                <button class="close-btn" onclick="closeFollowDiaryModal()">×</button>
+                <h2 id="followDiaryTitle"></h2>
+                <div class="list" id="followDiaryList"></div>
+            </div>
+        </div>
+        <div style="margin:18px 0;">
+            <input type="text" id="followIdInput" placeholder="팔로우할 아이디 입력" style="width:200px;">
+            <button class="btn" onclick="followById()">아이디로 팔로우</button>
+        </div>
+    </div>
+    <!-- 로그인 모달 -->
+    <div id="loginModal">
+        <div class="modal-content-auth">
+            <button class="close-btn" onclick="closeLogin()">×</button>
+            <h2>로그인</h2>
+            <input type="text" id="loginId" placeholder="아이디">
+            <input type="password" id="loginPw" placeholder="비밀번호">
+            <button class="btn" onclick="login()">로그인</button>
+            <div style="margin-top:10px;">
+                <span>계정이 없으신가요?</span>
+                <button class="btn" onclick="showSignup();closeLogin();">회원가입</button>
+            </div>
+        </div>
+    </div>
+    <!-- 회원가입 모달 -->
+    <div id="signupModal">
+        <div class="modal-content-auth">
+            <button class="close-btn" onclick="closeSignup()">×</button>
+            <h2>회원가입</h2>
+            <input type="text" id="signupId" placeholder="아이디">
+            <input type="password" id="signupPw" placeholder="비밀번호">
+            <input type="text" id="signupNick" placeholder="닉네임">
+            <button class="btn" onclick="signup()">회원가입</button>
+        </div>
+    </div>
+    <div id="diaryModal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <h2 id="modalDate"></h2>
+            <form id="diaryForm" autocomplete="off">
+                <textarea id="happyInput" placeholder="오늘의 일상이나 행복한 순간을 적어보세요!"></textarea>
+                <input type="checkbox" id="isAnonymous" checked> 익명으로 작성<br>
+                <input type="file" id="photoInput" accept="image/*">
+                <button type="submit">기록하기</button>
+            </form>
+            <div class="list" id="happyList"></div>
+        </div>
+    </div>
+    <!-- 채팅 모달 -->
+    <div id="chatModal">
+        <div class="chat-modal-content">
+            <div class="chat-header">
+                <h3 id="chatTitle">채팅</h3>
+                <button class="close-btn" onclick="closeChat()" style="color: white; position: relative; right: 0; top: 0;">×</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+                <div id="replyPreview" class="reply-preview" style="display: none;">
+                    <span class="reply-close" onclick="cancelReply()">×</span>
+                    <div id="replyText"></div>
+                </div>
+                <button class="image-btn" onclick="document.getElementById('imageInput').click()">📷</button>
+                <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+                <button class="emoji-btn" onclick="toggleEmojiPanel()">😊</button>
+                <input type="text" id="chatInput" class="chat-input" placeholder="메시지를 입력하세요..." maxlength="500">
+                <button onclick="sendMessage()" class="chat-send-btn">전송</button>
+                <div class="emoji-panel" id="emojiPanel">
+                    <div class="emoji-grid" id="emojiGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 이미지 확대 모달 -->
+    <div id="imageModal" onclick="closeImageModal()">
+        <span class="image-modal-close">&times;</span>
+        <img class="image-modal-content" id="modalImage">
+    </div>
+    <script>
+        // 임시 사용자 데이터 (로컬 스토리지 사용)
+        let users = JSON.parse(localStorage.getItem('users') || '{}');
+        let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        let follows = JSON.parse(localStorage.getItem('follows') || '{}');
+        let diaryData = JSON.parse(localStorage.getItem('diaryData') || '{}');
+        let chatData = JSON.parse(localStorage.getItem('chatData') || '{}');
+        let currentChatPartner = null;
+        let replyingTo = null;
+
+        // 읽지 않은 메시지 개수 계산
+        function getUnreadCount(partnerId) {
+            if (!currentUser) return 0;
+            const chatKey = getChatKey(currentUser.id, partnerId);
+            const messages = chatData[chatKey] || [];
+            return messages.filter(msg => 
+                msg.sender === partnerId && !msg.readBy?.includes(currentUser.id)
+            ).length;
+        }
+
+        // 메시지를 읽음으로 표시
+        function markMessagesAsRead(partnerId) {
+            if (!currentUser) return;
+            const chatKey = getChatKey(currentUser.id, partnerId);
+            const messages = chatData[chatKey] || [];
+            
+            let updated = false;
+            messages.forEach(msg => {
+                if (msg.sender === partnerId) {
+                    if (!msg.readBy) msg.readBy = [];
+                    if (!msg.readBy.includes(currentUser.id)) {
+                        msg.readBy.push(currentUser.id);
+                        updated = true;
+                    }
+                }
+            });
+            
+            if (updated) {
+                localStorage.setItem('chatData', JSON.stringify(chatData));
+                updateFollowList(); // 읽지 않은 메시지 개수 업데이트
+            }
+        }
+
+        // UI 업데이트
+        function updateUserBar() {
+            const userBar = document.getElementById('userBar');
+            if (currentUser) {
+                userBar.innerHTML = `<span>${currentUser.nick}님 환영합니다!</span>
+                <button class="btn" onclick="logout()">로그아웃</button>`;
+                renderCalendar(currentYear, currentMonth);
+            } else {
+                userBar.innerHTML = `<button class="btn" onclick="showLogin()">로그인</button>
+                <button class="btn" onclick="showSignup()">회원가입</button>`;
+            }
+            updateFollowList();
+        }
+
+        // 팔로우 UI
+        function updateFollowList() {
+            const followList = document.getElementById('followList');
+            if (!currentUser) {
+                followList.innerHTML = '';
+                return;
+            }
+            let html = `<b>팔로우 목록</b><br>`;
+            let myFollows = follows[currentUser.id] || [];
+            if (myFollows.length === 0) html += '<span>팔로우한 사람이 없습니다.</span>';
+            else {
+                myFollows.forEach(uid => {
+                    if (users[uid]) {
+                        const unreadCount = getUnreadCount(uid);
+                        const unreadBadge = unreadCount > 0 ? `<span class="unread-count">${unreadCount}</span>` : '';
+                        
+                        html += `<div class="user">
+                        <span style="cursor:pointer;color:#007bff;" onclick="showFollowDiary('${uid}')">${users[uid].nick}</span>
+                        <button onclick="openChat('${uid}')">채팅${unreadBadge}</button>
+                        <button onclick="unfollow('${uid}')">언팔로우</button></div>`;
+                    }
+                });
+            }
+            // 팔로우 추천
+            html += `<hr><b>팔로우 추천</b><br>`;
+            Object.keys(users).forEach(uid => {
+                if (uid !== currentUser.id && !(myFollows.includes(uid))) {
+                    html += `<div class="user"><span>${users[uid].nick}</span>
+                    <button onclick="follow('${uid}')">팔로우</button></div>`;
+                }
+            });
+            followList.innerHTML = html;
+        }
+        function follow(uid) {
+            if (!currentUser) return;
+            if (!follows[currentUser.id]) follows[currentUser.id] = [];
+            if (!follows[currentUser.id].includes(uid)) follows[currentUser.id].push(uid);
+            localStorage.setItem('follows', JSON.stringify(follows));
+            updateFollowList();
+        }
+        function unfollow(uid) {
+            if (!currentUser) return;
+            follows[currentUser.id] = (follows[currentUser.id] || []).filter(id => id !== uid);
+            localStorage.setItem('follows', JSON.stringify(follows));
+            updateFollowList();
+        }
+
+        // 로그인/회원가입/로그아웃
+        function showLogin() { document.getElementById('loginModal').style.display = 'block'; }
+        function closeLogin() { document.getElementById('loginModal').style.display = 'none'; }
+        function showSignup() { document.getElementById('signupModal').style.display = 'block'; }
+        function closeSignup() { document.getElementById('signupModal').style.display = 'none'; }
+        function login() {
+            const id = document.getElementById('loginId').value.trim();
+            const pw = document.getElementById('loginPw').value;
+            if (users[id] && users[id].pw === pw) {
+                currentUser = { id, nick: users[id].nick };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                closeLogin();
+                updateUserBar();
+            } else {
+                alert('아이디 또는 비밀번호가 틀렸습니다.');
+            }
+        }
+        function signup() {
+            const id = document.getElementById('signupId').value.trim();
+            const pw = document.getElementById('signupPw').value;
+            const nick = document.getElementById('signupNick').value.trim();
+            if (!id || !pw || !nick) return alert('모든 정보를 입력하세요.');
+            if (users[id]) return alert('이미 존재하는 아이디입니다.');
+            users[id] = { pw, nick };
+            localStorage.setItem('users', JSON.stringify(users));
+            alert('회원가입이 완료되었습니다. 로그인 해주세요.');
+            closeSignup();
+        }
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserBar();
+        }
+
+        // 오늘 날짜로 초기화
+        const today = new Date();
+        let currentYear = today.getFullYear();
+        let currentMonth = today.getMonth();
+
+        function updateMonthTitle() {
+            document.getElementById('monthTitle').textContent = `${currentYear}년 ${currentMonth+1}월`;
+        }
+
+        function renderCalendar(year, month) {
+            updateMonthTitle();
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+            const firstDay = new Date(year, month, 1).getDay();
+            const lastDate = new Date(year, month + 1, 0).getDate();
+            const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+            weekdays.forEach(day => {
+                const wd = document.createElement('div');
+                wd.className = 'weekday';
+                wd.textContent = day;
+                calendar.appendChild(wd);
+            });
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                calendar.appendChild(empty);
+            }
+            for (let date = 1; date <= lastDate; date++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                const key = `${year}-${month+1}-${date}`;
+                // 오늘 날짜 표시
+                if (key === `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`) {
+                    dayDiv.classList.add('today');
+                }
+                if (currentUser && diaryData[currentUser.id] && diaryData[currentUser.id][key]) {
+                    dayDiv.classList.add('hasDiary');
+                }
+                dayDiv.textContent = date;
+                dayDiv.onclick = () => openModal(year, month, date);
+                calendar.appendChild(dayDiv);
+            }
+        }
+
+        function prevMonth() {
+            if (currentMonth === 0) {
+                currentYear--;
+                currentMonth = 11;
+            } else {
+                currentMonth--;
+            }
+            renderCalendar(currentYear, currentMonth);
+        }
+        function nextMonth() {
+            if (currentMonth === 11) {
+                currentYear++;
+                currentMonth = 0;
+            } else {
+                currentMonth++;
+            }
+            renderCalendar(currentYear, currentMonth);
+        }
+
+        // 모달 관련
+        const diaryModal = document.getElementById('diaryModal');
+        const modalDate = document.getElementById('modalDate');
+        const diaryForm = document.getElementById('diaryForm');
+        const happyInput = document.getElementById('happyInput');
+        const photoInput = document.getElementById('photoInput');
+        const happyList = document.getElementById('happyList');
+        let selectedKey = '';
+
+        function openModal(year, month, date) {
+            if (!currentUser) {
+                alert('로그인 후 이용 가능합니다.');
+                return;
+            }
+            selectedKey = `${year}-${month+1}-${date}`;
+            modalDate.textContent = `${year}년 ${month+1}월 ${date}일`;
+            diaryModal.style.display = 'block';
+            happyInput.value = '';
+            photoInput.value = '';
+            renderDiaryList();
+        }
+        function closeModal() {
+            diaryModal.style.display = 'none';
+        }
+
+        // 댓글 수정/삭제 기능 개선
+        let editingCommentIdx = null;
+        let editingEntry = null;
+        let editingDiaryIdx = null;
+
+        function renderDiaryList() {
+            happyList.innerHTML = '';
+            if (!currentUser) return;
+            const entries = (diaryData[currentUser.id] && diaryData[currentUser.id][selectedKey]) || [];
+            entries.slice().reverse().forEach((entry, idx) => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                const dateElem = document.createElement('span');
+                dateElem.className = 'date';
+                dateElem.textContent = modalDate.textContent + ' ' + entry.time;
+                if (entry.edited) {
+                    const editedSpan = document.createElement('span');
+                    editedSpan.style.color = '#888';
+                    editedSpan.style.fontSize = '0.8em';
+                    editedSpan.textContent = ' (수정됨)';
+                    dateElem.appendChild(editedSpan);
+                }
+                div.appendChild(dateElem);
+                // 익명/닉네임 표시
+                const nickElem = document.createElement('span');
+                nickElem.className = 'anon';
+                nickElem.textContent = entry.anonymous ? '익명' : entry.nick;
+                div.appendChild(nickElem);
+                if (entry.photo) {
+                    const img = document.createElement('img');
+                    img.className = 'photo';
+                    img.src = entry.photo;
+                    div.appendChild(img);
+                }
+                const textElem = document.createElement('div');
+                textElem.textContent = entry.text;
+                div.appendChild(textElem);
+                // 공감(이모티콘) 기능 (토글)
+                if (!entry.reactions) entry.reactions = { smile: 0, sad: 0, angry: 0, surprised: 0, disappointed: 0 };
+                if (!entry.reactedUsers) entry.reactedUsers = {};
+                const reactionWrap = document.createElement('div');
+                reactionWrap.style.margin = '8px 0';
+                const reactions = [
+                    { key: 'smile', emoji: '😄' },
+                    { key: 'sad', emoji: '😢' },
+                    { key: 'angry', emoji: '😡' },
+                    { key: 'surprised', emoji: '😲' },
+                    { key: 'disappointed', emoji: '😞' }
+                ];
+                reactions.forEach(r => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.style.fontSize = '1.2em';
+                    btn.textContent = `${r.emoji} ${entry.reactions[r.key]}`;
+                    const userReacted = entry.reactedUsers[currentUser?.id]?.[r.key];
+                    if (userReacted) btn.style.background = '#ffe066';
+                    btn.onclick = function() {
+                        if (!entry.reactedUsers[currentUser.id]) entry.reactedUsers[currentUser.id] = {};
+                        if (entry.reactedUsers[currentUser.id][r.key]) {
+                            entry.reactions[r.key]--;
+                            entry.reactedUsers[currentUser.id][r.key] = false;
+                        } else {
+                            entry.reactions[r.key]++;
+                            entry.reactedUsers[currentUser.id][r.key] = true;
+                        }
+                        localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                        renderDiaryList();
+                    };
+                    reactionWrap.appendChild(btn);
+                });
+                div.appendChild(reactionWrap);
+                // 댓글 기능
+                if (!entry.comments) entry.comments = [];
+                const commentList = document.createElement('div');
+                commentList.style.marginTop = '8px';
+                
+                // 댓글을 고정된 것과 일반 댓글로 분류하여 정렬
+                const pinnedComments = entry.comments.filter(cmt => cmt.pinned);
+                const regularComments = entry.comments.filter(cmt => !cmt.pinned);
+                const sortedComments = [...pinnedComments, ...regularComments];
+                
+                sortedComments.forEach((cmt, cIdx) => {
+                    const cmtDiv = document.createElement('div');
+                    cmtDiv.style.fontSize = '0.95em';
+                    cmtDiv.style.marginBottom = '4px';
+                    cmtDiv.style.display = 'flex';
+                    cmtDiv.style.alignItems = 'center';
+                    cmtDiv.style.flexDirection = 'column';
+                    cmtDiv.style.alignItems = 'flex-start';
+                    
+                    // 고정된 댓글 표시
+                    if (cmt.pinned) {
+                        cmtDiv.style.background = '#fff3cd';
+                        cmtDiv.style.border = '1px solid #ffeaa7';
+                        cmtDiv.style.borderRadius = '6px';
+                        cmtDiv.style.padding = '8px';
+                        cmtDiv.style.marginBottom = '8px';
+                    }
+                    
+                    const commentContent = document.createElement('div');
+                    commentContent.style.display = 'flex';
+                    commentContent.style.alignItems = 'center';
+                    commentContent.style.width = '100%';
+                    
+                    // 고정 아이콘 표시
+                    if (cmt.pinned) {
+                        const pinIcon = document.createElement('span');
+                        pinIcon.textContent = '📌 ';
+                        pinIcon.style.color = '#d63031';
+                        pinIcon.style.fontSize = '0.8em';
+                        commentContent.appendChild(pinIcon);
+                    }
+                    
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = `${cmt.anonymous ? '익명' : cmt.nick}: ${cmt.text}`;
+                    commentContent.appendChild(textSpan);
+                    
+                    if (cmt.edited) {
+                        const editedSpan = document.createElement('span');
+                        editedSpan.style.color = '#888';
+                        editedSpan.style.fontSize = '0.8em';
+                        editedSpan.textContent = ' (수정됨)';
+                        commentContent.appendChild(editedSpan);
+                    }
+                    
+                    // 버튼 영역
+                    const btnWrap = document.createElement('span');
+                    btnWrap.style.display = 'inline-flex';
+                    btnWrap.style.marginLeft = '8px';
+                    btnWrap.style.gap = '4px';
+                    
+                    // 댓글 수정/삭제 버튼 (본인만)
+                    if (cmt.user === currentUser?.id) {
+                        // 수정 버튼
+                        const editBtn = document.createElement('button');
+                        editBtn.className = 'btn';
+                        editBtn.style.fontSize = '0.7em';
+                        editBtn.style.padding = '2px 8px';
+                        editBtn.textContent = '수정';
+                        editBtn.onclick = function() {
+                            const actualIndex = entry.comments.findIndex(c => c === cmt);
+                            editingCommentIdx = actualIndex;
+                            editingEntry = entry;
+                            commentInput.value = cmt.text;
+                            commentAnon.checked = cmt.anonymous;
+                            commentSubmit.textContent = '수정완료';
+                        };
+                        btnWrap.appendChild(editBtn);
+                        
+                        // 삭제 버튼
+                        const delBtn = document.createElement('button');
+                        delBtn.className = 'btn';
+                        delBtn.style.fontSize = '0.8em';
+                        delBtn.textContent = '삭제';
+                        delBtn.onclick = function() {
+                            const actualIndex = entry.comments.findIndex(c => c === cmt);
+                            entry.comments.splice(actualIndex, 1);
+                            localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                            renderDiaryList();
+                        };
+                        btnWrap.appendChild(delBtn);
+                    }
+                    
+                    // 일기 작성자 권한 (댓글 고정/삭제)
+                    if (entry.user === currentUser?.id && cmt.user !== currentUser?.id) {
+                        // 고정/고정해제 버튼
+                        const pinBtn = document.createElement('button');
+                        pinBtn.className = 'btn';
+                        pinBtn.style.fontSize = '0.7em';
+                        pinBtn.style.padding = '2px 8px';
+                        pinBtn.style.background = cmt.pinned ? '#00b894' : '#ddd';
+                        pinBtn.style.color = cmt.pinned ? 'white' : '#333';
+                        pinBtn.textContent = cmt.pinned ? '고정해제' : '고정';
+                        pinBtn.onclick = function() {
+                            const actualIndex = entry.comments.findIndex(c => c === cmt);
+                            entry.comments[actualIndex].pinned = !entry.comments[actualIndex].pinned;
+                            localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                            renderDiaryList();
+                        };
+                        btnWrap.appendChild(pinBtn);
+                        
+                        // 댓글 삭제 버튼 (일기 작성자 권한)
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'btn';
+                        deleteBtn.style.fontSize = '0.7em';
+                        deleteBtn.style.padding = '2px 8px';
+                        deleteBtn.style.background = '#d63031';
+                        deleteBtn.style.color = 'white';
+                        deleteBtn.textContent = '삭제';
+                        deleteBtn.onclick = function() {
+                            if (confirm('이 댓글을 삭제하시겠습니까?')) {
+                                const actualIndex = entry.comments.findIndex(c => c === cmt);
+                                entry.comments.splice(actualIndex, 1);
+                                localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                                renderDiaryList();
+                            }
+                        };
+                        btnWrap.appendChild(deleteBtn);
+                    }
+                    
+                    if (btnWrap.children.length > 0) {
+                        commentContent.appendChild(btnWrap);
+                    }
+                    
+                    cmtDiv.appendChild(commentContent);
+                    
+                    // 댓글 시간 표시
+                    if (cmt.time) {
+                        const timeDiv = document.createElement('div');
+                        timeDiv.style.fontSize = '0.8em';
+                        timeDiv.style.color = '#888';
+                        timeDiv.style.marginTop = '2px';
+                        timeDiv.textContent = cmt.date ? `${cmt.date} ${cmt.time}` : cmt.time;
+                        cmtDiv.appendChild(timeDiv);
+                    }
+                    
+                    commentList.appendChild(cmtDiv);
+                });
+                div.appendChild(commentList);
+                // 댓글 입력 폼
+                const commentForm = document.createElement('form');
+                commentForm.style.marginTop = '4px';
+                const commentInput = document.createElement('input');
+                commentInput.type = 'text';
+                commentInput.placeholder = '댓글 달기';
+                commentInput.style.width = '60%';
+                const commentAnon = document.createElement('input');
+                commentAnon.type = 'checkbox';
+                commentAnon.id = `commentAnon${idx}`;
+                commentAnon.checked = true;
+                const commentAnonLabel = document.createElement('label');
+                commentAnonLabel.htmlFor = `commentAnon${idx}`;
+                commentAnonLabel.textContent = '익명';
+                const commentSubmit = document.createElement('button');
+                commentSubmit.type = 'submit';
+                commentSubmit.className = 'btn';
+                commentSubmit.style.fontSize = '0.9em';
+                commentSubmit.textContent = '등록';
+                commentForm.appendChild(commentInput);
+                commentForm.appendChild(commentAnon);
+                commentForm.appendChild(commentAnonLabel);
+                commentForm.appendChild(commentSubmit);
+                commentForm.onsubmit = function(e) {
+                    e.preventDefault();
+                    const cmtText = commentInput.value.trim();
+                    const cmtAnonymous = commentAnon.checked;
+                    if (!cmtText) return;
+                    if (editingCommentIdx !== null && editingEntry === entry) {
+                        // 수정모드
+                        entry.comments[editingCommentIdx].text = cmtText;
+                        entry.comments[editingCommentIdx].anonymous = cmtAnonymous;
+                        entry.comments[editingCommentIdx].nick = cmtAnonymous ? '' : (currentUser ? currentUser.nick : '');
+                        entry.comments[editingCommentIdx].edited = true; // 수정됨 표시
+                        editingCommentIdx = null;
+                        editingEntry = null;
+                        commentSubmit.textContent = '등록';
+                    } else {
+                        // 새 댓글
+                        const now = new Date();
+                        const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+                        const dateStr = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric' });
+                        entry.comments.push({
+                            text: cmtText,
+                            nick: cmtAnonymous ? '' : (currentUser ? currentUser.nick : ''),
+                            anonymous: cmtAnonymous,
+                            user: currentUser?.id,
+                            time: timeStr,
+                            date: dateStr,
+                            pinned: false // 기본값은 고정되지 않음
+                        });
+                    }
+                    localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                    renderDiaryList();
+                    commentInput.value = '';
+                    commentAnon.checked = true;
+                };
+                div.appendChild(commentForm);
+                // 수정/삭제 버튼 (본인만)
+                if (entry.user === currentUser.id) {
+                    const btnWrap = document.createElement('div');
+                    btnWrap.style.marginTop = '8px';
+                    // 수정 버튼
+                    const editBtn = document.createElement('button');
+                    editBtn.className = 'btn';
+                    editBtn.style.fontSize = '0.9em';
+                    editBtn.textContent = '수정';
+                    editBtn.onclick = function() {
+                        editingDiaryIdx = entries.length - 1 - idx; // 실제 인덱스
+                        happyInput.value = entry.text;
+                        document.getElementById('isAnonymous').checked = entry.anonymous;
+                        document.querySelector('#diaryForm button[type="submit"]').textContent = '수정완료';
+                    };
+                    btnWrap.appendChild(editBtn);
+                    // 삭제 버튼
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'btn';
+                    delBtn.style.fontSize = '0.9em';
+                    delBtn.textContent = '삭제';
+                    delBtn.onclick = function() {
+                        deleteDiary(entries.length - 1 - idx);
+                    };
+                    btnWrap.appendChild(delBtn);
+                    div.appendChild(btnWrap);
+                }
+                happyList.appendChild(div);
+            });
+        }
+
+        function deleteDiary(idx) {
+            if (!currentUser) return;
+            if (diaryData[currentUser.id] && diaryData[currentUser.id][selectedKey]) {
+                diaryData[currentUser.id][selectedKey].splice(idx, 1);
+                localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                renderCalendar(currentYear, currentMonth);
+                renderDiaryList();
+            }
+        }
+
+        // 일기 저장 및 표시
+        diaryForm.onsubmit = function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const value = happyInput.value.trim();
+            const photoFile = photoInput.files[0];
+            const isAnonymous = document.getElementById('isAnonymous').checked;
+            if (!value) return;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            
+            function saveDiary(photoUrl) {
+                if (editingDiaryIdx !== null) {
+                    // 수정 모드
+                    const entries = diaryData[currentUser.id][selectedKey];
+                    entries[editingDiaryIdx].text = value;
+                    entries[editingDiaryIdx].anonymous = isAnonymous;
+                    entries[editingDiaryIdx].photo = photoUrl || entries[editingDiaryIdx].photo;
+                    entries[editingDiaryIdx].edited = true; // 수정됨 표시
+                    editingDiaryIdx = null;
+                    document.querySelector('#diaryForm button[type="submit"]').textContent = '기록하기';
+                } else {
+                    // 새 일기
+                    const entry = {
+                        text: value,
+                        time: timeStr,
+                        photo: photoUrl,
+                        anonymous: isAnonymous,
+                        user: currentUser.id,
+                        nick: currentUser.nick
+                    };
+                    if (!diaryData[currentUser.id]) diaryData[currentUser.id] = {};
+                    if (!diaryData[currentUser.id][selectedKey]) diaryData[currentUser.id][selectedKey] = [];
+                    diaryData[currentUser.id][selectedKey].push(entry);
+                }
+                localStorage.setItem('diaryData', JSON.stringify(diaryData));
+                renderCalendar(currentYear, currentMonth);
+                renderDiaryList();
+                happyInput.value = '';
+                photoInput.value = '';
+                document.getElementById('isAnonymous').checked = false;
+            }
+            
+            if (photoFile) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    saveDiary(evt.target.result);
+                };
+                reader.readAsDataURL(photoFile);
+            } else {
+                saveDiary('');
+            }
+        };
+
+        function followById() {
+            if (!currentUser) return;
+            const followId = document.getElementById('followIdInput').value.trim();
+            if (!users[followId]) {
+                alert('존재하지 않는 아이디입니다.');
+                return;
+            }
+            if (followId === currentUser.id) {
+                alert('자기 자신은 팔로우할 수 없습니다.');
+                return;
+            }
+            follow(followId);
+            document.getElementById('followIdInput').value = '';
+        }
+
+        function showFollowDiary(uid) {
+            const modal = document.getElementById('followDiaryModal');
+            const title = document.getElementById('followDiaryTitle');
+            const list = document.getElementById('followDiaryList');
+            title.textContent = `${users[uid].nick}님의 일기`;
+            list.innerHTML = '';
+            
+            // 선택한 사용자의 모든 일기 데이터 수집
+            const userDiaries = diaryData[uid] || {};
+            const allEntries = [];
+            
+            // 모든 날짜의 일기를 수집
+            Object.keys(userDiaries).forEach(dateKey => {
+                const entries = userDiaries[dateKey] || [];
+                entries.forEach(entry => {
+                    allEntries.push({
+                        ...entry,
+                        dateKey: dateKey
+                    });
+                });
+            });
+            
+            // 시간순으로 정렬 (최신순)
+            allEntries.sort((a, b) => {
+                const dateA = new Date(a.dateKey.replace(/-/g, '/') + ' ' + a.time);
+                const dateB = new Date(b.dateKey.replace(/-/g, '/') + ' ' + b.time);
+                return dateB - dateA;
+            });
+            
+            if (allEntries.length === 0) {
+                list.innerHTML = '<div style="padding:12px;">작성된 일기가 없습니다.</div>';
+            } else {
+                allEntries.forEach(entry => {
+                    const div = document.createElement('div');
+                    div.className = 'item';
+                    
+                    // 날짜 표시
+                    const dateElem = document.createElement('span');
+                    dateElem.className = 'date';
+                    const [year, month, day] = entry.dateKey.split('-');
+                    dateElem.textContent = `${year}년 ${month}월 ${day}일 ${entry.time}`;
+                    if (entry.edited) {
+                        const editedSpan = document.createElement('span');
+                        editedSpan.style.color = '#888';
+                        editedSpan.style.fontSize = '0.8em';
+                        editedSpan.textContent = ' (수정됨)';
+                        dateElem.appendChild(editedSpan);
+                    }
+                    div.appendChild(dateElem);
+                    
+                    // 닉네임 표시
+                    const nickElem = document.createElement('span');
+                    nickElem.className = 'anon';
+                    nickElem.textContent = entry.anonymous ? '익명' : entry.nick;
+                    div.appendChild(nickElem);
+                    
+                    // 이미지가 있으면 표시
+                    if (entry.photo) {
+                        const img = document.createElement('img');
+                        img.className = 'photo';
+                        img.src = entry.photo;
+                        img.onclick = () => showImageModal(entry.photo);
+                        img.style.cursor = 'pointer';
+                        div.appendChild(img);
+                    }
+                    
+                    // 텍스트 내용
+                    const textElem = document.createElement('div');
+                    textElem.textContent = entry.text;
+                    div.appendChild(textElem);
+                    
+                    // 공감(이모티콘) 표시 (읽기 전용)
+                    if (entry.reactions) {
+                        const reactionWrap = document.createElement('div');
+                        reactionWrap.style.margin = '8px 0';
+                        const reactions = [
+                            { key: 'smile', emoji: '😄' },
+                            { key: 'sad', emoji: '😢' },
+                            { key: 'angry', emoji: '😡' },
+                            { key: 'surprised', emoji: '😲' },
+                            { key: 'disappointed', emoji: '😞' }
+                        ];
+                        reactions.forEach(r => {
+                            if (entry.reactions[r.key] > 0) {
+                                const span = document.createElement('span');
+                                span.style.fontSize = '1.1em';
+                                span.style.marginRight = '8px';
+                                span.style.padding = '4px 8px';
+                                span.style.background = '#f0f0f0';
+                                span.style.borderRadius = '12px';
+                                span.textContent = `${r.emoji} ${entry.reactions[r.key]}`;
+                                reactionWrap.appendChild(span);
+                            }
+                        });
+                        if (reactionWrap.children.length > 0) {
+                            div.appendChild(reactionWrap);
+                        }
+                    }
+                    
+                    // 댓글 표시 (읽기 전용)
+                    if (entry.comments && entry.comments.length > 0) {
+                        const commentList = document.createElement('div');
+                        commentList.style.marginTop = '8px';
+                        commentList.style.borderTop = '1px solid #eee';
+                        commentList.style.paddingTop = '8px';
+                        
+                        const commentTitle = document.createElement('div');
+                        commentTitle.style.fontSize = '0.9em';
+                        commentTitle.style.color = '#666';
+                        commentTitle.style.marginBottom = '4px';
+                        commentTitle.textContent = `댓글 ${entry.comments.length}개`;
+                        commentList.appendChild(commentTitle);
+                        
+                        entry.comments.forEach(cmt => {
+                            const cmtDiv = document.createElement('div');
+                            cmtDiv.style.fontSize = '0.9em';
+                            cmtDiv.style.marginBottom = '4px';
+                            cmtDiv.style.padding = '4px 8px';
+                            cmtDiv.style.background = '#f8f9fa';
+                            cmtDiv.style.borderRadius = '6px';
+                            
+                            const cmtContent = document.createElement('div');
+                            cmtContent.textContent = `${cmt.anonymous ? '익명' : cmt.nick}: ${cmt.text}`;
+                            cmtDiv.appendChild(cmtContent);
+                            
+                            if (cmt.time) {
+                                const timeDiv = document.createElement('div');
+                                timeDiv.style.fontSize = '0.8em';
+                                timeDiv.style.color = '#888';
+                                timeDiv.style.marginTop = '2px';
+                                timeDiv.textContent = cmt.date ? `${cmt.date} ${cmt.time}` : cmt.time;
+                                cmtDiv.appendChild(timeDiv);
+                            }
+                            
+                            commentList.appendChild(cmtDiv);
+                        });
+                        div.appendChild(commentList);
+                    }
+                    
+                    list.appendChild(div);
+                });
+            }
+            modal.style.display = 'block';
+        }
+        function closeFollowDiaryModal() {
+            document.getElementById('followDiaryModal').style.display = 'none';
+        }
+
+        // 이모티콘 데이터
+        const emojis = [
+            '😊', '😂', '🥰', '😍', '🤗', '😘',
+            '😋', '😎', '🤔', '😴', '😢', '😭',
+            '😡', '🤬', '😱', '😨', '🥺', '😅',
+            '🙄', '😏', '😪', '🤤', '🤮', '🤧',
+            '👍', '👎', '👏', '🙌', '👌', '✌️',
+            '🤞', '🤟', '🤘', '👊', '✊', '🤜',
+            '❤️', '💕', '💖', '💗', '💝', '💘',
+            '🔥', '⭐', '✨', '💫', '⚡', '💥'
+        ];
+
+        // 이모티콘 패널 초기화
+        function initEmojiPanel() {
+            const emojiGrid = document.getElementById('emojiGrid');
+            emojis.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.className = 'emoji-item';
+                btn.textContent = emoji;
+                btn.onclick = () => insertEmoji(emoji);
+                emojiGrid.appendChild(btn);
+            });
+        }
+
+        // 이모티콘 패널 토글
+        function toggleEmojiPanel() {
+            const panel = document.getElementById('emojiPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // 이모티콘 삽입
+        function insertEmoji(emoji) {
+            const input = document.getElementById('chatInput');
+            input.value += emoji;
+            input.focus();
+            document.getElementById('emojiPanel').style.display = 'none';
+        }
+
+        // 채팅 모달 외부 클릭 시 이모티콘 패널 닫기
+        document.addEventListener('click', function(e) {
+            const emojiPanel = document.getElementById('emojiPanel');
+            const emojiBtn = document.querySelector('.emoji-btn');
+            
+            if (emojiPanel && !emojiPanel.contains(e.target) && e.target !== emojiBtn) {
+                emojiPanel.style.display = 'none';
+            }
+        });
+
+        // 채팅 기능
+        function openChat(partnerId) {
+            if (!currentUser) return;
+            currentChatPartner = partnerId;
+            const partnerName = users[partnerId].nick;
+            document.getElementById('chatTitle').textContent = `${partnerName}님과의 채팅`;
+            document.getElementById('chatModal').style.display = 'block';
+            
+            // 메시지를 읽음으로 표시
+            markMessagesAsRead(partnerId);
+            
+            loadChatMessages();
+            document.getElementById('chatInput').focus();
+            // 이모티콘 패널 숨기기
+            document.getElementById('emojiPanel').style.display = 'none';
+        }
+
+        function closeChat() {
+            document.getElementById('chatModal').style.display = 'none';
+            currentChatPartner = null;
+            // 이모티콘 패널 숨기기
+            document.getElementById('emojiPanel').style.display = 'none';
+        }
+
+        function getChatKey(user1, user2) {
+            return [user1, user2].sort().join('-');
+        }
+
+        // 이미지 업로드 처리
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                sendImageMessage(e.target.result);
+            };
+            reader.readAsDataURL(file);
+            
+            // 파일 입력 초기화
+            event.target.value = '';
+        }
+
+        // 이미지 메시지 전송
+        function sendImageMessage(imageData) {
+            if (!currentUser || !currentChatPartner) return;
+
+            const chatKey = getChatKey(currentUser.id, currentChatPartner);
+            if (!chatData[chatKey]) chatData[chatKey] = [];
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            
+            const message = {
+                sender: currentUser.id,
+                image: imageData,
+                time: timeStr,
+                timestamp: now.getTime(),
+                replyTo: replyingTo ? { ...replyingTo } : null,
+                readBy: [currentUser.id] // 본인은 자동으로 읽음 처리
+            };
+
+            chatData[chatKey].push(message);
+            localStorage.setItem('chatData', JSON.stringify(chatData));
+            
+            cancelReply();
+            loadChatMessages();
+        }
+
+        // 답장 기능
+        function replyToMessage(message) {
+            replyingTo = message;
+            const replyPreview = document.getElementById('replyPreview');
+            const replyText = document.getElementById('replyText');
+            
+            if (message.text) {
+                replyText.textContent = `${message.text}`;
+            } else if (message.image) {
+                replyText.textContent = '이미지';
+            }
+            
+            replyPreview.style.display = 'block';
+            document.getElementById('chatInput').focus();
+        }
+
+        function cancelReply() {
+            replyingTo = null;
+            document.getElementById('replyPreview').style.display = 'none';
+        }
+
+        // 이미지 모달
+        function showImageModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.style.display = 'flex';
+            modalImg.src = imageSrc;
+        }
+
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+
+        function loadChatMessages() {
+            if (!currentUser || !currentChatPartner) return;
+            const chatKey = getChatKey(currentUser.id, currentChatPartner);
+            const messages = chatData[chatKey] || [];
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = '';
+
+            messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${msg.sender === currentUser.id ? 'my-message' : 'other-message'}`;
+                
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+                
+                // 답장 표시
+                if (msg.replyTo) {
+                    const replyIndicator = document.createElement('div');
+                    replyIndicator.className = 'reply-indicator';
+                    if (msg.replyTo.text) {
+                        replyIndicator.textContent = `↳ ${msg.replyTo.text.substring(0, 30)}${msg.replyTo.text.length > 30 ? '...' : ''}`;
+                    } else if (msg.replyTo.image) {
+                        replyIndicator.textContent = '↳ 이미지';
+                    }
+                    bubble.appendChild(replyIndicator);
+                }
+                
+                // 메시지 내용
+                if (msg.text) {
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = msg.text;
+                    bubble.appendChild(textSpan);
+                } else if (msg.image) {
+                    const img = document.createElement('img');
+                    img.className = 'chat-image';
+                    img.src = msg.image;
+                    img.onclick = () => showImageModal(msg.image);
+                    bubble.appendChild(img);
+                }
+                
+                const time = document.createElement('div');
+                time.className = 'message-time';
+                time.textContent = msg.time;
+                
+                // 읽음 표시 (내가 보낸 메시지에만)
+                if (msg.sender === currentUser.id) {
+                    const readStatus = document.createElement('div');
+                    readStatus.className = 'read-status';
+                    
+                    const isRead = msg.readBy && msg.readBy.includes(currentChatPartner);
+                    if (isRead) {
+                        readStatus.textContent = '읽음';
+                        readStatus.classList.add('read');
+                    } else {
+                        readStatus.textContent = '안 읽음';
+                    }
+                    
+                    time.appendChild(readStatus);
+                }
+                
+                // 데스크톱: 더블클릭, 모바일: 길게 누르기로 답장
+                if (msg.sender !== currentUser.id) {
+                    bubble.addEventListener('dblclick', () => replyToMessage(msg));
+                    addTouchReplySupport(bubble, msg);
+                    bubble.style.cursor = 'pointer';
+                    bubble.title = '더블탭 또는 길게 눌러서 답장';
+                }
+                
+                messageDiv.appendChild(bubble);
+                messageDiv.appendChild(time);
+                chatMessages.appendChild(messageDiv);
+            });
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 메시지 전송 기능
+        function sendMessage() {
+            if (!currentUser || !currentChatPartner) return;
+            const input = document.getElementById('chatInput');
+            const messageText = input.value.trim();
+            if (!messageText) return;
+
+            const chatKey = getChatKey(currentUser.id, currentChatPartner);
+            if (!chatData[chatKey]) chatData[chatKey] = [];
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            
+            const message = {
+                sender: currentUser.id,
+                text: messageText,
+                time: timeStr,
+                timestamp: now.getTime(),
+                replyTo: replyingTo ? { ...replyingTo } : null,
+                readBy: [currentUser.id] // 본인은 자동으로 읽음 처리
+            };
+
+            chatData[chatKey].push(message);
+            localStorage.setItem('chatData', JSON.stringify(chatData));
+            
+            input.value = '';
+            cancelReply();
+            loadChatMessages();
+        }
+        
+        // 터치 이벤트 지원 추가
+        let touchStartTime = 0;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        
+        // 답장 기능을 터치 이벤트로도 지원
+        function addTouchReplySupport(bubble, message) {
+            if (message.sender !== currentUser.id) {
+                bubble.addEventListener('touchstart', function(e) {
+                    touchStartTime = Date.now();
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                });
+                
+                bubble.addEventListener('touchend', function(e) {
+                    const touchEndTime = Date.now();
+                    const touchEndX = e.changedTouches[0].clientX;
+                    const touchEndY = e.changedTouches[0].clientY;
+                    
+                    const touchDuration = touchEndTime - touchStartTime;
+                    const touchDistance = Math.sqrt(
+                        Math.pow(touchEndX - touchStartX, 2) + 
+                        Math.pow(touchEndY - touchStartY, 2)
+                    );
+                    
+                    // 길게 누르기 (500ms 이상) 또는 더블탭으로 답장
+                    if (touchDuration > 500 && touchDistance < 20) {
+                        e.preventDefault();
+                        replyToMessage(message);
+                    }
+                });
+            }
+        }
+        
+        // 모바일에서 viewport 높이 조정
+        function setViewportHeight() {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        }
+        
+        window.addEventListener('resize', setViewportHeight);
+        window.addEventListener('orientationchange', setViewportHeight);
+        
+        // 엔터키로 메시지 전송
+        document.addEventListener('DOMContentLoaded', function() {
+            setViewportHeight();
+            initEmojiPanel(); // 이모티콘 패널 초기화
+            
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        sendMessage();
+                    }
+                });
+                
+                // 모바일에서 키보드가 올라올 때 스크롤 조정
+                chatInput.addEventListener('focus', function() {
+                    setTimeout(() => {
+                        const chatMessages = document.getElementById('chatMessages');
+                        if (chatMessages) {
+                            chatMessages.scrollTop = chatMessages.scrollHeight;
+                        }
+                    }, 300);
+                });
+            }
+
+            // 이미지 모달 클릭 이벤트 처리
+            document.getElementById('modalImage').addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+
+        // 초기 렌더링
+        updateUserBar();
+        renderCalendar(currentYear, currentMonth);
+    </script>
+</body>
+</html>
