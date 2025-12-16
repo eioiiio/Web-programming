@@ -30,7 +30,7 @@
         }
         
         h1 {
-            color: #6c77d;
+            color: #6c757d;
             margin-bottom: 18px;
             font-size: 1.5em;
         }
@@ -989,48 +989,89 @@
         function showSignup() { document.getElementById('signupModal').style.display = 'block'; }
         function closeSignup() { document.getElementById('signupModal').style.display = 'none'; }
         
-        // 비밀번호 해싱 함수 (SHA-256)
+        // 비밀번호 해싱 함수 (SHA-256) - 보안 컨텍스트가 아닌 경우 폴백 처리
         async function hashPassword(password) {
-            const msgBuffer = new TextEncoder().encode(password);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-            return hashHex;
+            if (window.crypto && window.crypto.subtle) {
+                try {
+                    const msgBuffer = new TextEncoder().encode(password);
+                    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+                    const hashArray = Array.from(new Uint8Array(hashBuffer));
+                    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                    return hashHex;
+                } catch (e) {
+                    // console.log("Crypto API failed, falling back to simple encoding");
+                }
+            }
+            // Fallback for insecure contexts (e.g. file://) where crypto.subtle is not available
+            return btoa(encodeURIComponent(password));
         }
 
         async function signup() {
-            const id = document.getElementById('signupId').value.trim();
-            const pw = document.getElementById('signupPw').value;
-            const nick = document.getElementById('signupNick').value.trim();
-            if (!id || !pw || !nick) return alert('모든 정보를 입력하세요.');
-            if (users[id]) return alert('이미 존재하는 아이디입니다.');
-            
-            // 비밀번호 해싱 후 저장
-            const hashedPassword = await hashPassword(pw);
-            users[id] = { pw: hashedPassword, nick };
-            localStorage.setItem('users', JSON.stringify(users));
-            alert('회원가입이 완료되었습니다. 로그인 해주세요.');
-            closeSignup();
+            try {
+                const id = document.getElementById('signupId').value.trim();
+                const pw = document.getElementById('signupPw').value;
+                const nick = document.getElementById('signupNick').value.trim();
+                if (!id || !pw || !nick) return alert('모든 정보를 입력하세요.');
+                if (users[id]) return alert('이미 존재하는 아이디입니다.');
+                
+                // 비밀번호 해싱 후 저장
+                const hashedPassword = await hashPassword(pw);
+                users[id] = { pw: hashedPassword, nick };
+                localStorage.setItem('users', JSON.stringify(users));
+                alert('회원가입이 완료되었습니다. 로그인 해주세요.');
+                closeSignup();
+            } catch (error) {
+                console.error("Signup error:", error);
+                alert("회원가입 중 오류가 발생했습니다: " + error.message);
+            }
         }
 
         async function login() {
-            const id = document.getElementById('loginId').value.trim();
-            const pw = document.getElementById('loginPw').value;
-            
-            if (users[id]) {
-                // 입력된 비밀번호를 해싱하여 저장된 해시값과 비교
-                const hashedPassword = await hashPassword(pw);
-                if (users[id].pw === hashedPassword) {
+            try {
+                const id = document.getElementById('loginId').value.trim();
+                const pw = document.getElementById('loginPw').value;
+                
+                if (!users[id]) {
+                    alert('존재하지 않는 아이디입니다.');
+                    return;
+                }
+
+                // 입력된 비밀번호를 해싱(또는 폴백 인코딩)하여 비교
+                const computedPw = await hashPassword(pw);
+                
+                if (users[id].pw === computedPw) {
                     currentUser = { id, nick: users[id].nick };
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
                     updateUserBar();
                     closeLogin();
                     renderCalendar(currentYear, currentMonth);
                 } else {
+                    // 로그인 실패 시: 환경 차이로 인한 문제인지 확인
+                    // 기존 비번이 해시(64자 Hex)인데, 현재 계산된 비번이 해시가 아닌 경우 (보안 컨텍스트 아님)
+                    const isStoredHash = /^[a-f0-9]{64}$/.test(users[id].pw);
+                    const isComputedHash = /^[a-f0-9]{64}$/.test(computedPw);
+
+                    if (isStoredHash && !isComputedHash) {
+                        if (confirm('보안 환경 변화(HTTPS 미지원 등)로 인해 기존 비밀번호를 확인할 수 없습니다.\n현재 입력한 비밀번호로 계정을 복구(재설정)하고 로그인하시겠습니까?')) {
+                            users[id].pw = computedPw;
+                            localStorage.setItem('users', JSON.stringify(users));
+                            alert('비밀번호가 재설정되었습니다. 로그인합니다.');
+                            
+                            currentUser = { id, nick: users[id].nick };
+                            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                            updateUserBar();
+                            closeLogin();
+                            renderCalendar(currentYear, currentMonth);
+                            return;
+                        }
+                    }
+                    
                     alert('아이디 또는 비밀번호가 틀렸습니다.');
                 }
-            } else {
-                alert('아이디 또는 비밀번호가 틀렸습니다.');
+            } catch (error) {
+                console.error("Login error:", error);
+                // 사용자에게는 간단한 메시지만 표시
+                alert("로그인 처리 중 문제가 발생했습니다. 페이지를 새로고침 후 다시 시도해주세요.");
             }
         }
 
