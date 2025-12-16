@@ -30,7 +30,7 @@
         }
         
         h1 {
-            color: #4a90e2;
+            color: #6c7ㄴ7d;
             margin-bottom: 18px;
             font-size: 1.5em;
         }
@@ -55,7 +55,7 @@
         }
         
         .day {
-            background: #eaf6ff;
+            background: #e9ecef;
             border-radius: 8px;
             padding: 8px 0;
             cursor: pointer;
@@ -76,19 +76,19 @@
         }
         
         .day.today {
-            background: #4a90e2;
+            background: #6c757d;
             color: #fff;
             font-weight: bold;
         }
         .day.hasDiary {
-            border: 2px solid #4a90e2;
+            border: 2px solid #6c757d;
         }
         .day:hover, .day:active {
-            background: #b3d8ff;
+            background: #ced4da;
         }
         .weekday {
             font-weight: bold;
-            color: #4a90e2;
+            color: #6c757d;
             background: none;
             cursor: default;
             font-size: 0.8em;
@@ -159,7 +159,7 @@
         }
         
         button[type="submit"], .btn {
-            background: #4a90e2;
+            background: #6c757d;
             color: #fff;
             border: none;
             border-radius: 8px;
@@ -185,7 +185,7 @@
         }
         
         .item {
-            background: #eaf6ff;
+            background: #e9ecef;
             border-radius: 8px;
             padding: 12px;
             margin-bottom: 10px;
@@ -220,7 +220,7 @@
         }
         .anon {
             font-size: 0.85em;
-            color: #4a90e2;
+            color: #6c757d;
             margin-bottom: 6px;
             display: block;
         }
@@ -263,7 +263,7 @@
         
         .user-bar span {
             margin-right: 10px;
-            color: #4a90e2;
+            color: #6c757d;
             font-weight: bold;
         }
         .follow-list {
@@ -332,7 +332,7 @@
         .chat-header {
             padding: 15px 20px;
             border-bottom: 1px solid #ddd;
-            background: #4a90e2;
+            background: #6c757d;
             color: white;
             border-radius: 12px 12px 0 0;
             display: flex;
@@ -370,7 +370,7 @@
             justify-content: flex-end;
         }
         .chat-message.my-message .message-bubble {
-            background: #4a90e2;
+            background: #6c757d;
             color: white;
             margin-left: 20px;
         }
@@ -451,7 +451,7 @@
         }
         .chat-send-btn {
             padding: 10px 16px;
-            background: #4a90e2;
+            background: #6c757d;
             color: white;
             border: none;
             border-radius: 20px;
@@ -567,8 +567,8 @@
         }
         
         .reply-preview {
-            background: #e3f2fd;
-            border-left: 3px solid #4a90e2;
+            background: #f8f9fa;
+            border-left: 3px solid #6c757d;
             padding: 8px 12px;
             margin-bottom: 10px;
             border-radius: 0 8px 8px 0;
@@ -594,7 +594,7 @@
         }
         .reply-indicator {
             background: #f0f0f0;
-            border-left: 3px solid #4a90e2;
+            border-left: 3px solid #6c757d;
             padding: 4px 8px;
             margin-bottom: 5px;
             border-radius: 0 6px 6px 0;
@@ -661,7 +661,7 @@
         }
         
         .read-status.read {
-            color: #4a90e2;
+            color: #6c757d;
         }
         .unread-count {
             background: #ff4444;
@@ -705,7 +705,7 @@
         
         #monthTitle {
             font-weight: bold;
-            color: #4a90e2;
+            color: #6c757d;
             font-size: 1.1em;
             margin: 0 8px;
         }
@@ -715,6 +715,50 @@
                 font-size: 1.2em;
                 margin: 0 12px;
             }
+        }
+
+        /* 기분 선택 스타일 */
+        .mood-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .mood-selector label {
+            cursor: pointer;
+            font-size: 1.5em;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        .mood-selector label:hover {
+            transform: scale(1.2);
+            background: #e9ecef;
+        }
+        .mood-selector input[type="radio"] {
+            display: none;
+        }
+        .mood-selector input[type="radio"]:checked + span {
+            transform: scale(1.2);
+            display: inline-block;
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        .mood-selector label.selected {
+            background: #e2e6ea;
+        }
+        
+        .day-mood {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 0.8em;
         }
     </style>
 </head>
@@ -774,6 +818,13 @@
             <button class="close-btn" onclick="closeModal()">×</button>
             <h2 id="modalDate"></h2>
             <form id="diaryForm" autocomplete="off">
+                <div class="mood-selector">
+                    <label><input type="radio" name="mood" value="happy" checked><span>😄</span></label>
+                    <label><input type="radio" name="mood" value="calm"><span>😌</span></label>
+                    <label><input type="radio" name="mood" value="sad"><span>😢</span></label>
+                    <label><input type="radio" name="mood" value="angry"><span>😡</span></label>
+                    <label><input type="radio" name="mood" value="tired"><span>😫</span></label>
+                </div>
                 <textarea id="happyInput" placeholder="오늘의 일상이나 행복한 순간을 적어보세요!"></textarea>
                 <input type="checkbox" id="isAnonymous" checked> 익명으로 작성<br>
                 <input type="file" id="photoInput" accept="image/*">
@@ -1429,6 +1480,7 @@
             
             const photoFile = photoInput.files[0];
             const isAnonymous = document.getElementById('isAnonymous').checked;
+            const mood = document.querySelector('input[name="mood"]:checked').value;
             const now = new Date();
             const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
             
@@ -1438,6 +1490,7 @@
                     const entries = diaryData[currentUser.id][selectedKey];
                     entries[editingDiaryIdx].text = value;
                     entries[editingDiaryIdx].anonymous = isAnonymous;
+                    entries[editingDiaryIdx].mood = mood;
                     entries[editingDiaryIdx].photo = photoUrl || entries[editingDiaryIdx].photo;
                     entries[editingDiaryIdx].edited = true;
                     editingDiaryIdx = null;
@@ -1449,6 +1502,7 @@
                         time: timeStr,
                         photo: photoUrl,
                         anonymous: isAnonymous,
+                        mood: mood,
                         user: currentUser.id,
                         nick: currentUser.nick
                     };
@@ -1463,6 +1517,9 @@
                 happyInput.value = '';
                 photoInput.value = '';
                 document.getElementById('isAnonymous').checked = true;
+                // 기분 초기화 (happy)
+                const happyRadio = document.querySelector('input[name="mood"][value="happy"]');
+                if (happyRadio) happyRadio.checked = true;
             }
             
             if (photoFile) {
