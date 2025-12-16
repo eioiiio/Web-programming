@@ -100,7 +100,7 @@
             }
         }
         
-        #diaryModal, #chatModal, #loginModal, #signupModal {
+        #diaryModal, #chatModal, #loginModal, #signupModal, #searchModal {
             display: none;
             position: fixed;
             left: 0; top: 0; right: 0; bottom: 0;
@@ -730,28 +730,30 @@
         .mood-selector label {
             cursor: pointer;
             font-size: 1.5em;
-            transition: transform 0.2s;
+            transition: all 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
+            width: 45px;
+            height: 45px;
             border-radius: 50%;
+            border: 2px solid transparent;
         }
         .mood-selector label:hover {
-            transform: scale(1.2);
+            transform: scale(1.1);
             background: #e9ecef;
         }
         .mood-selector input[type="radio"] {
             display: none;
         }
-        .mood-selector input[type="radio"]:checked + span {
-            transform: scale(1.2);
-            display: inline-block;
-            text-shadow: 0 0 10px rgba(0,0,0,0.2);
-        }
         .mood-selector label.selected {
-            background: #e2e6ea;
+            background: #fff;
+            border-color: #6c757d;
+            transform: scale(1.1);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .mood-selector label.selected span {
+            transform: scale(1.1);
         }
         
         .day-mood {
@@ -775,6 +777,13 @@
         </div>
         <h1>오늘의 하루</h1>
         <div id="calendar" class="calendar"></div>
+        
+        <!-- 검색 기능 -->
+        <div style="margin: 20px 0; text-align: center; display: flex; gap: 8px; justify-content: center;">
+            <input type="text" id="searchInput" placeholder="일기 내용 검색" style="width: 60%; margin-bottom: 0;">
+            <button class="btn" onclick="searchDiaries()" style="margin-bottom: 0; margin-right: 0;">검색</button>
+        </div>
+
         <div class="follow-list" id="followList"></div>
         <div id="followDiaryModal" style="display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,0.3); z-index:2000;">
             <div style="background:#fff; border-radius:12px; max-width:400px; margin:80px auto; padding:28px 24px; position:relative; text-align:left;">
@@ -813,17 +822,25 @@
             <button class="btn" onclick="signup()">회원가입</button>
         </div>
     </div>
+    <!-- 검색 결과 모달 -->
+    <div id="searchModal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeSearchModal()">×</button>
+            <h2>검색 결과</h2>
+            <div class="list" id="searchList"></div>
+        </div>
+    </div>
     <div id="diaryModal">
         <div class="modal-content">
             <button class="close-btn" onclick="closeModal()">×</button>
             <h2 id="modalDate"></h2>
             <form id="diaryForm" autocomplete="off">
                 <div class="mood-selector">
-                    <label><input type="radio" name="mood" value="happy" checked><span>😄</span></label>
-                    <label><input type="radio" name="mood" value="calm"><span>😌</span></label>
-                    <label><input type="radio" name="mood" value="sad"><span>😢</span></label>
-                    <label><input type="radio" name="mood" value="angry"><span>😡</span></label>
-                    <label><input type="radio" name="mood" value="tired"><span>😫</span></label>
+                    <label><input type="radio" name="mood" value="happy" checked onchange="updateMoodUI()"><span>😄</span></label>
+                    <label><input type="radio" name="mood" value="calm" onchange="updateMoodUI()"><span>😌</span></label>
+                    <label><input type="radio" name="mood" value="sad" onchange="updateMoodUI()"><span>😢</span></label>
+                    <label><input type="radio" name="mood" value="angry" onchange="updateMoodUI()"><span>😡</span></label>
+                    <label><input type="radio" name="mood" value="tired" onchange="updateMoodUI()"><span>😫</span></label>
                 </div>
                 <textarea id="happyInput" placeholder="오늘의 일상이나 행복한 순간을 적어보세요!"></textarea>
                 <input type="checkbox" id="isAnonymous" checked> 익명으로 작성<br>
@@ -983,17 +1000,53 @@
                 alert('아이디 또는 비밀번호가 틀렸습니다.');
             }
         }
-        function signup() {
+        
+        // 비밀번호 해싱 함수 (SHA-256)
+        async function hashPassword(password) {
+            const msgBuffer = new TextEncoder().encode(password);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            return hashHex;
+        }
+
+        async function signup() {
             const id = document.getElementById('signupId').value.trim();
             const pw = document.getElementById('signupPw').value;
             const nick = document.getElementById('signupNick').value.trim();
             if (!id || !pw || !nick) return alert('모든 정보를 입력하세요.');
             if (users[id]) return alert('이미 존재하는 아이디입니다.');
-            users[id] = { pw, nick };
+            
+            // 비밀번호 해싱 후 저장
+            const hashedPassword = await hashPassword(pw);
+            users[id] = { pw: hashedPassword, nick };
             localStorage.setItem('users', JSON.stringify(users));
             alert('회원가입이 완료되었습니다. 로그인 해주세요.');
             closeSignup();
         }
+
+        async function login(e) {
+            e.preventDefault();
+            const id = document.getElementById('loginId').value.trim();
+            const pw = document.getElementById('loginPw').value;
+            
+            if (users[id]) {
+                // 입력된 비밀번호를 해싱하여 저장된 해시값과 비교
+                const hashedPassword = await hashPassword(pw);
+                if (users[id].pw === hashedPassword) {
+                    currentUser = { id, nick: users[id].nick };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    updateUserBar();
+                    closeLogin();
+                    renderCalendar(currentYear, currentMonth);
+                } else {
+                    alert('아이디 또는 비밀번호가 틀렸습니다.');
+                }
+            } else {
+                alert('아이디 또는 비밀번호가 틀렸습니다.');
+            }
+        }
+
         function logout() {
             currentUser = null;
             localStorage.removeItem('currentUser');
@@ -1007,6 +1060,26 @@
 
         function updateMonthTitle() {
             document.getElementById('monthTitle').textContent = `${currentYear}년 ${currentMonth+1}월`;
+        }
+
+        const moodEmojis = {
+            happy: '😄',
+            calm: '😌',
+            sad: '😢',
+            angry: '😡',
+            tired: '😫'
+        };
+
+        function updateMoodUI() {
+            const radios = document.getElementsByName('mood');
+            radios.forEach(radio => {
+                const label = radio.parentElement;
+                if (radio.checked) {
+                    label.classList.add('selected');
+                } else {
+                    label.classList.remove('selected');
+                }
+            });
         }
 
         function renderCalendar(year, month) {
@@ -1029,6 +1102,7 @@
             for (let date = 1; date <= lastDate; date++) {
                 const dayDiv = document.createElement('div');
                 dayDiv.className = 'day';
+                dayDiv.style.position = 'relative'; // For absolute positioning of mood
                 const key = `${year}-${month+1}-${date}`;
                 // 오늘 날짜 표시
                 if (key === `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`) {
@@ -1036,8 +1110,23 @@
                 }
                 if (currentUser && diaryData[currentUser.id] && diaryData[currentUser.id][key]) {
                     dayDiv.classList.add('hasDiary');
+                    // Show mood of the last entry
+                    const entries = diaryData[currentUser.id][key];
+                    if (entries.length > 0) {
+                        const lastEntry = entries[entries.length - 1];
+                        if (lastEntry.mood && moodEmojis[lastEntry.mood]) {
+                            const moodSpan = document.createElement('span');
+                            moodSpan.className = 'day-mood';
+                            moodSpan.textContent = moodEmojis[lastEntry.mood];
+                            dayDiv.appendChild(moodSpan);
+                        }
+                    }
                 }
-                dayDiv.textContent = date;
+                // 날짜 텍스트를 위한 span (기분 아이콘과 겹치지 않게)
+                const dateSpan = document.createElement('span');
+                dateSpan.textContent = date;
+                dayDiv.appendChild(dateSpan);
+                
                 dayDiv.onclick = () => openModal(year, month, date);
                 calendar.appendChild(dayDiv);
             }
@@ -1082,6 +1171,11 @@
             happyInput.value = '';
             photoInput.value = '';
             document.getElementById('isAnonymous').checked = true; // 기본값으로 초기화
+            // 기분 초기화
+            const happyRadio = document.querySelector('input[name="mood"][value="happy"]');
+            if (happyRadio) happyRadio.checked = true;
+            updateMoodUI();
+            
             editingDiaryIdx = null; // 수정 모드 초기화
             document.querySelector('#diaryForm button[type="submit"]').textContent = '기록하기';
             renderDiaryList();
@@ -1108,6 +1202,16 @@
                 const dateElem = document.createElement('span');
                 dateElem.className = 'date';
                 dateElem.textContent = modalDate.textContent + ' ' + entry.time;
+                
+                // 기분 표시
+                if (entry.mood && moodEmojis[entry.mood]) {
+                    const moodSpan = document.createElement('span');
+                    moodSpan.style.marginLeft = '8px';
+                    moodSpan.style.fontSize = '1.2em';
+                    moodSpan.textContent = moodEmojis[entry.mood];
+                    dateElem.appendChild(moodSpan);
+                }
+
                 if (entry.edited) {
                     const editedSpan = document.createElement('span');
                     editedSpan.style.color = '#888';
@@ -1430,6 +1534,12 @@
                         editingDiaryIdx = entries.length - 1 - idx;
                         happyInput.value = entry.text;
                         document.getElementById('isAnonymous').checked = entry.anonymous;
+                        // 기분 설정
+                        if (entry.mood) {
+                            const moodRadio = document.querySelector(`input[name="mood"][value="${entry.mood}"]`);
+                            if (moodRadio) moodRadio.checked = true;
+                        }
+                        updateMoodUI();
                         document.querySelector('#diaryForm button[type="submit"]').textContent = '수정완료';
                         happyInput.focus();
                         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1520,6 +1630,7 @@
                 // 기분 초기화 (happy)
                 const happyRadio = document.querySelector('input[name="mood"][value="happy"]');
                 if (happyRadio) happyRadio.checked = true;
+                updateMoodUI();
             }
             
             if (photoFile) {
@@ -1598,6 +1709,16 @@
                     dateElem.className = 'date';
                     const [year, month, day] = entry.dateKey.split('-');
                     dateElem.textContent = `${year}년 ${month}월 ${day}일 ${entry.time}`;
+                    
+                    // 기분 표시
+                    if (entry.mood && moodEmojis[entry.mood]) {
+                        const moodSpan = document.createElement('span');
+                        moodSpan.style.marginLeft = '8px';
+                        moodSpan.style.fontSize = '1.2em';
+                        moodSpan.textContent = moodEmojis[entry.mood];
+                        dateElem.appendChild(moodSpan);
+                    }
+
                     if (entry.edited) {
                         const editedSpan = document.createElement('span');
                         editedSpan.style.color = '#888';
@@ -1703,6 +1824,115 @@
         }
         function closeFollowDiaryModal() {
             document.getElementById('followDiaryModal').style.display = 'none';
+        }
+
+        // 검색 기능
+        function searchDiaries() {
+            if (!currentUser) {
+                alert('로그인 후 이용 가능합니다.');
+                return;
+            }
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                alert('검색어를 입력해주세요.');
+                return;
+            }
+            
+            const myDiaries = diaryData[currentUser.id] || {};
+            const results = [];
+            
+            Object.keys(myDiaries).forEach(dateKey => {
+                const entries = myDiaries[dateKey];
+                entries.forEach(entry => {
+                    if (entry.text.includes(keyword)) {
+                        results.push({
+                            ...entry,
+                            dateKey: dateKey
+                        });
+                    }
+                });
+            });
+            
+            // 최신순 정렬
+            results.sort((a, b) => {
+                const dateA = new Date(a.dateKey.replace(/-/g, '/') + ' ' + a.time);
+                const dateB = new Date(b.dateKey.replace(/-/g, '/') + ' ' + b.time);
+                return dateB - dateA;
+            });
+            
+            renderSearchResults(results, keyword);
+            document.getElementById('searchModal').style.display = 'block';
+        }
+        
+        function closeSearchModal() {
+            document.getElementById('searchModal').style.display = 'none';
+        }
+        
+        function renderSearchResults(results, keyword) {
+            const list = document.getElementById('searchList');
+            list.innerHTML = '';
+            
+            if (results.length === 0) {
+                list.innerHTML = '<div style="padding:12px; text-align:center;">검색 결과가 없습니다.</div>';
+                return;
+            }
+            
+            results.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                
+                // 날짜 표시
+                const dateElem = document.createElement('span');
+                dateElem.className = 'date';
+                const [year, month, day] = entry.dateKey.split('-');
+                dateElem.textContent = `${year}년 ${month}월 ${day}일 ${entry.time}`;
+                
+                // 기분 표시
+                if (entry.mood && moodEmojis[entry.mood]) {
+                    const moodSpan = document.createElement('span');
+                    moodSpan.style.marginLeft = '8px';
+                    moodSpan.textContent = moodEmojis[entry.mood];
+                    dateElem.appendChild(moodSpan);
+                }
+                div.appendChild(dateElem);
+                
+                // 이미지 표시
+                if (entry.photo) {
+                    const img = document.createElement('img');
+                    img.className = 'photo';
+                    img.src = entry.photo;
+                    img.onclick = () => showImageModal(entry.photo);
+                    img.style.cursor = 'pointer';
+                    div.appendChild(img);
+                }
+                
+                // 텍스트 표시 (하이라이팅)
+                const textElem = document.createElement('div');
+                const regex = new RegExp(`(${keyword})`, 'gi');
+                textElem.innerHTML = entry.text.replace(regex, '<span style="background-color: #fff3cd; font-weight:bold;">$1</span>');
+                div.appendChild(textElem);
+                
+                // 해당 날짜로 이동 버튼
+                const linkBtn = document.createElement('button');
+                linkBtn.className = 'btn';
+                linkBtn.style.marginTop = '8px';
+                linkBtn.style.fontSize = '0.8em';
+                linkBtn.style.padding = '4px 8px';
+                linkBtn.textContent = '이 날짜 보기';
+                linkBtn.onclick = function() {
+                    closeSearchModal();
+                    const [y, m, d] = entry.dateKey.split('-').map(Number);
+                    if (currentYear !== y || currentMonth !== m-1) {
+                        currentYear = y;
+                        currentMonth = m-1;
+                        renderCalendar(currentYear, currentMonth);
+                    }
+                    openModal(y, m-1, d);
+                };
+                div.appendChild(linkBtn);
+                
+                list.appendChild(div);
+            });
         }
 
         // 이모티콘 데이터
