@@ -30,7 +30,7 @@
         }
         
         h1 {
-            color: #6c7ㄴ7d;
+            color: #6c77d;
             margin-bottom: 18px;
             font-size: 1.5em;
         }
@@ -988,18 +988,6 @@
         function closeLogin() { document.getElementById('loginModal').style.display = 'none'; }
         function showSignup() { document.getElementById('signupModal').style.display = 'block'; }
         function closeSignup() { document.getElementById('signupModal').style.display = 'none'; }
-        function login() {
-            const id = document.getElementById('loginId').value.trim();
-            const pw = document.getElementById('loginPw').value;
-            if (users[id] && users[id].pw === pw) {
-                currentUser = { id, nick: users[id].nick };
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                closeLogin();
-                updateUserBar();
-            } else {
-                alert('아이디 또는 비밀번호가 틀렸습니다.');
-            }
-        }
         
         // 비밀번호 해싱 함수 (SHA-256)
         async function hashPassword(password) {
@@ -1025,8 +1013,7 @@
             closeSignup();
         }
 
-        async function login(e) {
-            e.preventDefault();
+        async function login() {
             const id = document.getElementById('loginId').value.trim();
             const pw = document.getElementById('loginPw').value;
             
